@@ -1,0 +1,505 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <script>
+    try {
+      var savedTheme = localStorage.getItem("theme");
+      if (savedTheme === "light" || savedTheme === "dark") {
+        document.documentElement.setAttribute("data-theme", savedTheme);
+      }
+    } catch (e) {}
+    </script>
+    <title>mock-email - a local SMTP server for the emails of your app</title>
+    <meta name="description"
+      content="mock-email is a single binary SMTP server for development. It keeps the last 100 emails your app sends, shows them in a web page, and lets your coding agent read them from the command line.">
+    <link rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23c2410c'/%3E%3Crect x='12' y='18' width='40' height='28' rx='4' fill='none' stroke='white' stroke-width='4'/%3E%3Cpath d='m14 21 18 14 18-14' fill='none' stroke='white' stroke-width='4' stroke-linejoin='round'/%3E%3C/svg%3E">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Fira+Code:wght@400;500&display=swap">
+    <style>
+    :root {
+      color-scheme: light;
+      --bg: #fffaf6;
+      --bg-2: #f9ece2;
+      --surface: #ffffff;
+      --surface-2: #fbf4ef;
+      --hover: #f6e8de;
+      --ink: #1f1612;
+      --heading: #3b1a08;
+      --muted: #5f5149;
+      --line: #ecdccf;
+      --accent: #c2410c;
+      --accent-ink: #ffffff;
+      --accent-soft: #fde5d4;
+      --shadow: rgb(124 45 18 / 40%);
+      --sans: "Inter", system-ui, sans-serif;
+      --mono: "Fira Code", ui-monospace, "SF Mono", Menlo, monospace;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        color-scheme: dark;
+        --bg: #1a1310;
+        --bg-2: #120d0b;
+        --surface: #1f1814;
+        --surface-2: #17110e;
+        --hover: #2c221c;
+        --ink: #f5ece6;
+        --heading: #ffe3cf;
+        --muted: #c9b6aa;
+        --line: #3d2f27;
+        --accent: #fb923c;
+        --accent-ink: #1c0a02;
+        --accent-soft: #3a2316;
+        --shadow: rgb(0 0 0 / 60%);
+      }
+    }
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #1a1310;
+      --bg-2: #120d0b;
+      --surface: #1f1814;
+      --surface-2: #17110e;
+      --hover: #2c221c;
+      --ink: #f5ece6;
+      --heading: #ffe3cf;
+      --muted: #c9b6aa;
+      --line: #3d2f27;
+      --accent: #fb923c;
+      --accent-ink: #1c0a02;
+      --accent-soft: #3a2316;
+      --shadow: rgb(0 0 0 / 60%);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(ellipse at top, var(--accent-soft), transparent 60%),
+        linear-gradient(160deg, var(--bg) 0%, var(--bg-2) 100%);
+      background-attachment: fixed;
+      color: var(--ink);
+      font-family: var(--sans);
+      line-height: 1.55;
+    }
+    code { font-family: var(--mono); font-size: 0.9em; }
+    a { color: var(--accent); }
+    h1, h2, h3, h4 { color: var(--heading); }
+    .wrap { max-width: 68rem; margin: 0 auto; padding: 1.5rem 1.25rem 3rem; }
+    .top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+    .brand {
+      display: flex; align-items: center; gap: 0.6rem;
+      font-weight: 700; font-size: 1.1rem; color: var(--heading); text-decoration: none;
+    }
+    .brand svg { width: 1.7rem; height: 1.7rem; }
+    .top-actions { display: flex; gap: 0.5rem; }
+    .gh {
+      display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.45rem 0.7rem;
+      border: 1px solid var(--line); border-radius: 0.5rem; background: var(--surface);
+      color: var(--ink); text-decoration: none; font: inherit; font-size: 0.9rem; cursor: pointer;
+    }
+    .gh:hover { background: var(--hover); }
+    .gh svg { width: 1rem; height: 1rem; fill: currentColor; }
+    .theme-toggle svg { fill: none; stroke: currentColor; stroke-width: 2; }
+    .theme-toggle .sun { display: none; }
+    :root[data-theme="dark"] .theme-toggle .sun { display: block; }
+    :root[data-theme="dark"] .theme-toggle .moon { display: none; }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) .theme-toggle .sun { display: block; }
+      :root:not([data-theme="light"]) .theme-toggle .moon { display: none; }
+    }
+
+    .hero { padding: 3.5rem 0 2rem; text-align: center; }
+    h1 { font-size: clamp(2rem, 4.5vw, 3.2rem); line-height: 1.12; margin: 0 auto 1rem; max-width: 50rem; letter-spacing: -0.02em; }
+    .lead { color: var(--muted); font-size: 1.12rem; max-width: 46rem; margin: 0 auto; }
+    .name { color: var(--accent); font-weight: 500; }
+
+    .scene {
+      margin: 2.75rem auto 0; display: grid; gap: 1.1rem; align-items: center;
+      grid-template-columns: 0.9fr auto 1.2fr auto 1.2fr; max-width: 66rem; text-align: left;
+    }
+    .panel {
+      background: var(--surface); border: 1px solid var(--line); border-radius: 1rem;
+      box-shadow: 0 12px 30px -18px var(--shadow); overflow: hidden; height: 19rem;
+    }
+    .panel .bar {
+      display: flex; gap: 0.35rem; align-items: center; padding: 0.55rem 0.75rem;
+      border-bottom: 1px solid var(--line); background: var(--surface-2);
+      font-family: var(--mono); font-size: 0.72rem; color: var(--muted);
+    }
+    .panel .bar i { width: 0.55rem; height: 0.55rem; border-radius: 50%; background: var(--line); }
+    .panel .bar span { margin-left: 0.4rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .panel .body { padding: 1rem; }
+    .app-title { font-weight: 700; color: var(--heading); margin-bottom: 0.4rem; }
+    .muted { color: var(--muted); font-size: 0.85rem; }
+    .field {
+      margin-top: 0.75rem; padding: 0.45rem 0.6rem; border: 1px solid var(--line); border-radius: 0.5rem;
+      font-size: 0.82rem; color: var(--muted); background: var(--surface-2);
+    }
+    .send-btn {
+      margin-top: 0.75rem; display: inline-block; padding: 0.5rem 0.85rem; border-radius: 0.5rem;
+      background: var(--accent); color: var(--accent-ink); font-weight: 600; font-size: 0.85rem;
+      transition: transform 160ms, box-shadow 160ms;
+    }
+    .send-btn.hot { transform: scale(0.95); box-shadow: 0 0 0 4px var(--accent-soft); }
+    .arrow { color: var(--muted); font-family: var(--mono); font-size: 0.72rem; text-align: center; }
+    .arrow b { display: block; font-size: 1.3rem; color: var(--accent); }
+    .inbox-head { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; }
+    .inbox-head h4 { margin: 0; font-size: 1.05rem; }
+    .mails { list-style: none; margin: 0.6rem 0 0; padding: 0; display: grid; }
+    .mails li {
+      display: grid; grid-template-columns: auto 1fr auto; gap: 0.6rem; align-items: center;
+      padding: 0.5rem 0.4rem; border-bottom: 1px solid var(--line);
+    }
+    .mails li:last-child { border-bottom: 0; }
+    .mails li.incoming { max-height: 0; padding-block: 0; opacity: 0; overflow: hidden; border-bottom-width: 0; transition: max-height 400ms, padding 400ms, opacity 400ms; }
+    .mails li.incoming.in { max-height: 4rem; padding-block: 0.5rem; opacity: 1; border-bottom-width: 1px; }
+    .mails svg { width: 1.1rem; height: 1.1rem; fill: none; stroke: var(--muted); stroke-width: 2; stroke-linejoin: round; }
+    .mails b { display: block; font-size: 0.84rem; color: var(--ink); font-weight: 600; }
+    .mails span { font-size: 0.72rem; color: var(--muted); }
+    .new {
+      font-size: 0.66rem; font-weight: 600; padding: 0.05rem 0.4rem; border-radius: 0.35rem;
+      color: var(--accent); background: var(--accent-soft); border: 1px solid var(--accent);
+    }
+    .term .body { font-family: var(--mono); font-size: 0.72rem; line-height: 1.6; white-space: pre; overflow: hidden; color: var(--muted); }
+    .term .prompt { color: var(--accent); }
+    .term .out { opacity: 0.25; transition: opacity 400ms; }
+    .term .out.in { opacity: 1; }
+    .term .link { color: var(--ink); text-decoration: underline; text-decoration-color: var(--accent); }
+
+    .points {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: 1rem;
+      margin-top: 3.5rem;
+    }
+    .point { background: var(--surface); border: 1px solid var(--line); border-radius: 1rem; padding: 1.1rem 1.2rem; }
+    .point h3 { margin: 0 0 0.35rem; font-size: 1.02rem; }
+    .point p { margin: 0; color: var(--muted); font-size: 0.93rem; }
+
+    section.block { margin-top: 3.5rem; }
+    h2 { font-size: 1.6rem; margin: 0 0 0.6rem; letter-spacing: -0.01em; }
+    .block > p { color: var(--muted); max-width: 52rem; }
+    .stacks { display: grid; grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr)); gap: 1rem; margin-top: 1.25rem; }
+    .stack { background: var(--surface); border: 1px solid var(--line); border-radius: 1rem; padding: 0.9rem 1.1rem; }
+    .stack h3 { margin: 0 0 0.45rem; font-size: 0.95rem; }
+    .stack pre { margin: 0; font-size: 0.78rem; overflow-x: auto; color: var(--ink); }
+    .modes { display: grid; grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr)); gap: 1rem; margin-top: 1.25rem; }
+    .mode { background: var(--surface); border: 1px solid var(--line); border-radius: 1rem; padding: 1.1rem 1.2rem; }
+    .mode h3 { margin: 0 0 0.5rem; }
+    .mode ol { margin: 0; padding-left: 1.2rem; color: var(--muted); font-size: 0.93rem; }
+    .mode li { margin-bottom: 0.4rem; }
+    .mode code { color: var(--ink); }
+    .note { color: var(--muted); font-size: 0.9rem; }
+
+    .cmd-box {
+      display: flex; gap: 0.5rem; align-items: center; margin: 1rem 0; padding: 0.6rem 0.6rem 0.6rem 1rem;
+      background: var(--surface); border: 1px solid var(--line); border-radius: 0.8rem;
+    }
+    .cmd-box code { flex: 1; overflow-x: auto; white-space: nowrap; }
+    .cmd-box button {
+      font: inherit; font-size: 0.85rem; padding: 0.45rem 0.8rem; border-radius: 0.5rem; border: 0;
+      background: var(--accent); color: var(--accent-ink); cursor: pointer;
+    }
+    pre.example {
+      background: var(--surface); border: 1px solid var(--line); border-radius: 0.8rem;
+      padding: 0.9rem 1rem; overflow-x: auto; font-size: 0.85rem;
+    }
+
+    footer {
+      margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid var(--line);
+      display: flex; flex-wrap: wrap; gap: 1.25rem; color: var(--muted); font-size: 0.9rem;
+    }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    @media (max-width: 900px) {
+      .scene { grid-template-columns: 1fr; max-width: 26rem; }
+      .arrow b { transform: rotate(90deg); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .send-btn, .mails li.incoming, .term .out { transition: none; }
+    }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="top">
+        <a class="brand" href="https://adam.sobaniec.com/mock-email/">
+          <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#c2410c"/><rect x="12" y="18" width="40" height="28" rx="4" fill="none" stroke="#fff" stroke-width="4"/><path d="m14 21 18 14 18-14" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round"/></svg>
+          mock-email
+        </a>
+        <div class="top-actions">
+          <button class="gh theme-toggle" type="button" aria-label="Switch between light and dark theme"
+            title="Switch theme">
+            <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+            <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          </button>
+          <a class="gh" href="https://github.com/sobanieca/mock-email" target="_blank" rel="noopener">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+            <span>GitHub</span>
+          </a>
+        </div>
+      </header>
+
+      <section class="hero">
+        <h1>See every email your app sends, without sending one.</h1>
+        <p class="lead">Point your app's SMTP at <code class="name">mock-email</code>. It keeps the last 100 emails, shows them in a web page, and lets your coding agent read the code or the link it needs straight from the command line.</p>
+
+        <div class="scene" aria-label="An app sends an email to mock-email, the inbox shows it as new, an agent reads its link">
+          <div class="panel">
+            <div class="bar"><i></i><i></i><i></i><span>localhost:3000/signup</span></div>
+            <div class="body">
+              <div class="app-title">Your app</div>
+              <div class="muted">Any SMTP client, or a JSON post for apps that cannot speak SMTP.</div>
+              <div class="field">ada@example.com</div>
+              <span class="send-btn" id="send-btn">Create account</span>
+            </div>
+          </div>
+          <div class="arrow" aria-hidden="true"><b>→</b>SMTP :1025</div>
+          <div class="panel">
+            <div class="bar"><i></i><i></i><i></i><span>localhost:8025</span></div>
+            <div class="body">
+              <div class="inbox-head"><h4>Inbox</h4><span class="muted" id="count">2 emails</span></div>
+              <ul class="mails">
+                <li class="incoming" id="incoming">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>
+                  <div><b>Verify your email</b><span>To: ada@example.com</span></div>
+                  <em class="new" style="font-style: normal">New</em>
+                </li>
+                <li>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.2 8.4c.5.38.8.97.8 1.6v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V10a2 2 0 0 1 .8-1.6l8-6a2 2 0 0 1 2.4 0l8 6Z"/><path d="m22 10-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 10"/></svg>
+                  <div><b>Your invoice</b><span>To: grace@example.com</span></div>
+                  <span></span>
+                </li>
+                <li>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.2 8.4c.5.38.8.97.8 1.6v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V10a2 2 0 0 1 .8-1.6l8-6a2 2 0 0 1 2.4 0l8 6Z"/><path d="m22 10-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 10"/></svg>
+                  <div><b>Reset your password</b><span>To: alan@example.com</span></div>
+                  <span></span>
+                </li>
+              </ul>
+            </div>
+          </div>
+          <div class="arrow" aria-hidden="true"><b>→</b>your agent</div>
+          <div class="panel term">
+            <div class="bar"><i></i><i></i><i></i><span>terminal</span></div>
+            <div class="body"><span class="prompt">$</span> mock-email show latest
+<span class="out" id="out">Subject     Verify your email
+From        App &lt;no-reply@app.test&gt;
+To          ada@example.com
+
+Links:
+  <span class="link">https://app.test/verify?t=8f2c</span>
+
+Welcome! Confirm your email
+to finish signing up.</span></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="points">
+        <div class="point">
+          <h3>SMTP, no setup</h3>
+          <p>Any sender, any recipient, any login (AUTH PLAIN or LOGIN), no TLS. Nothing is ever delivered, so any address is safe to use.</p>
+        </div>
+        <div class="point">
+          <h3>An HTTP API too</h3>
+          <p><code>POST /api/emails</code> takes an email as JSON, in the shape of the Cloudflare <code>send_email</code> binding, for Workers, serverless functions and tests that cannot speak SMTP.</p>
+        </div>
+        <div class="point">
+          <h3>A web page to read them</h3>
+          <p>The list beside the open email: its fields, its HTML in a sandboxed frame, its text, and the raw message with Copy all. It follows new emails as they arrive.</p>
+        </div>
+        <div class="point">
+          <h3>New until you open it</h3>
+          <p>An email you have not opened is marked New, and the inbox counts them. Your browser keeps what you read; Read all clears the lot.</p>
+        </div>
+        <div class="point">
+          <h3>Built for coding agents</h3>
+          <p><code>mock-email list</code> and <code>mock-email show</code> print the emails as plain text, with the links of the email ready to open. <code>--json</code> for scripts. No server needed to read them.</p>
+        </div>
+        <div class="point">
+          <h3>A skill for your agent</h3>
+          <p><code>mock-email skill --init</code> writes a skill for Claude Code, Codex and Cursor: how to start mock-email, connect your app and read the email it just sent.</p>
+        </div>
+        <div class="point">
+          <h3>Nothing to clean up</h3>
+          <p>The newest 100 emails stay, one <code>.eml</code> file each in <code>~/.mock-email/emails</code>. Each new one removes the oldest.</p>
+        </div>
+        <div class="point">
+          <h3>Local only</h3>
+          <p>One binary, no runtime. It listens on <code>127.0.0.1</code> only, and keeps everything in <code>~/.mock-email</code>.</p>
+        </div>
+      </section>
+
+      <section class="block" id="connect">
+        <h2>Connect your app</h2>
+        <p>Start <code>mock-email</code>, then set your app's local development configuration to SMTP host <code>127.0.0.1</code>, port <code>1025</code>, no TLS and no STARTTLS, with any user and password or none. Use <code>127.0.0.1</code> rather than <code>localhost</code>, which may resolve to <code>::1</code>: mock-email listens on IPv4 only.</p>
+        <div class="stacks">
+          <div class="stack"><h3>Node.js (Nodemailer)</h3><pre><code>nodemailer.createTransport({
+  host: '127.0.0.1',
+  port: 1025,
+  secure: false,
+})</code></pre></div>
+          <div class="stack"><h3>Django</h3><pre><code>EMAIL_HOST = '127.0.0.1'
+EMAIL_PORT = 1025
+EMAIL_USE_TLS = False</code></pre></div>
+          <div class="stack"><h3>Rails</h3><pre><code>config.action_mailer.delivery_method = :smtp
+config.action_mailer.smtp_settings = {
+  address: '127.0.0.1', port: 1025 }</code></pre></div>
+          <div class="stack"><h3>Laravel (.env)</h3><pre><code>MAIL_MAILER=smtp
+MAIL_HOST=127.0.0.1
+MAIL_PORT=1025</code></pre></div>
+          <div class="stack"><h3>Spring Boot</h3><pre><code>spring.mail.host=127.0.0.1
+spring.mail.port=1025</code></pre></div>
+          <div class="stack"><h3>.NET (MailKit)</h3><pre><code>client.Connect("127.0.0.1", 1025,
+  SecureSocketOptions.None);</code></pre></div>
+          <div class="stack"><h3>Python (smtplib)</h3><pre><code>smtplib.SMTP('127.0.0.1', 1025)</code></pre></div>
+          <div class="stack"><h3>Go (net/smtp)</h3><pre><code>smtp.SendMail("127.0.0.1:1025", nil,
+  from, to, msg)</code></pre></div>
+          <div class="stack"><h3>A URL setting</h3><pre><code>SMTP_URL=smtp://127.0.0.1:1025</code></pre></div>
+        </div>
+        <p>An app that sends through an HTTP email API posts the same message to mock-email in local development. <code>from</code>, <code>to</code>, <code>cc</code>, <code>bcc</code> and <code>replyTo</code> take <code>"a@b.io"</code>, <code>{ email, name }</code> or a list of them:</p>
+        <pre class="example"><code>curl -X POST http://localhost:8025/api/emails -H 'content-type: application/json' -d '{
+  "from": { "email": "no-reply@example.com", "name": "Example" },
+  "to": "ada@example.com",
+  "subject": "123456 is your code",
+  "text": "Your code: 123456",
+  "html": "&lt;p&gt;Your code: &lt;b&gt;123456&lt;/b&gt;&lt;/p&gt;"
+}'</code></pre>
+        <p>That is the shape of <code>env.EMAIL.send(message)</code> in Cloudflare Workers, so a Worker in <code>wrangler dev</code> sends the very same object:</p>
+        <pre class="example"><code>// MOCK_EMAIL_URL=http://localhost:8025 in .dev.vars only
+if (env.MOCK_EMAIL_URL) {
+  await fetch(`${env.MOCK_EMAIL_URL}/api/emails`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(message),
+  })
+} else {
+  await env.EMAIL.send(message)
+}</code></pre>
+        <p class="note">An app in a container cannot reach mock-email on the host's <code>127.0.0.1</code>. Keep mock-email to local development: never point a shared or production configuration at it.</p>
+      </section>
+
+      <section class="block">
+        <h2>Read them where you work.</h2>
+        <p>The web page at <code>http://localhost:8025</code> for you, the command line for your agent, and the HTTP API for your tests. The commands read <code>~/.mock-email/emails</code> directly, so they work whether the server runs or not.</p>
+        <div class="modes">
+          <div class="mode">
+            <h3>In the browser</h3>
+            <ol>
+              <li>Start it: <code>mock-email</code> (or <code>mock-email -s 2525 -p 9025</code>)</li>
+              <li>Open <code>http://localhost:8025</code></li>
+              <li>Send an email from your app: it shows up as New within two seconds</li>
+            </ol>
+          </div>
+          <div class="mode">
+            <h3>With your coding agent</h3>
+            <ol>
+              <li>Write the skill once: <code>mock-email skill --init</code></li>
+              <li>Ask your agent: <code>/mock-email sign up in the app and open the verification link</code></li>
+              <li>It connects the app if needed, triggers the email, and reads it with <code>mock-email show latest</code></li>
+            </ol>
+          </div>
+          <div class="mode">
+            <h3>From a test</h3>
+            <ol>
+              <li><code>GET /api/emails?to=ada@example.com</code> lists the emails to an address</li>
+              <li><code>GET /api/emails/latest</code> answers its fields, text, links, headers and attachments</li>
+              <li><code>DELETE /api/emails</code> starts the next test from an empty inbox</li>
+            </ol>
+          </div>
+        </div>
+        <pre class="example"><code>mock-email list                        # the newest 15: id, time, subject, from, to
+mock-email list -n 50 --to ada@example.com
+mock-email show latest                 # fields, links and text
+mock-email show &lt;id&gt; --html            # or --raw, --json
+mock-email delete &lt;id|latest&gt;
+mock-email reset                       # delete every email (keeps the binary)</code></pre>
+      </section>
+
+      <section class="block">
+        <h2>Install</h2>
+        <div class="cmd-box">
+          <code id="install-cmd">curl -fsSL adam.sobaniec.com/mock-email/install.sh | bash</code>
+          <button type="button" id="copy-btn">Copy</button>
+        </div>
+        <p>A single binary for Linux and macOS (x64 and arm64), no runtime needed. Update with <code>mock-email update</code>.</p>
+        <p>It installs to <code>~/.mock-email/bin</code>, with no <code>sudo</code> needed, and asks to add that folder to your <code>PATH</code>. Set <code>MOCK_EMAIL_NO_MODIFY_PATH=1</code> to leave your shell's startup file unchanged, or install to another folder with <code>INSTALL_DIR</code>.</p>
+        <p>Then run <code>mock-email</code> and open <code>http://localhost:8025</code>. <code>mock-email help</code> lists every command and option.</p>
+      </section>
+
+      <footer>
+        <span><code class="name">mock-email</code> · MIT license</span>
+        <a href="https://github.com/sobanieca/mock-email" target="_blank" rel="noopener">Source on GitHub</a>
+        <a href="https://github.com/sobanieca/mock-email/releases/latest" target="_blank" rel="noopener">Binaries for Linux and macOS</a>
+        <a href="https://adam.sobaniec.com/mock-sso/" target="_blank" rel="noopener">mock-sso: the same for single sign-on</a>
+      </footer>
+    </div>
+
+    <script>
+    (function () {
+      var button = document.getElementById("send-btn");
+      var incoming = document.getElementById("incoming");
+      var count = document.getElementById("count");
+      var out = document.getElementById("out");
+      var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      var timers = [];
+      function later(fn, ms) {
+        timers.push(setTimeout(fn, ms));
+      }
+      function arrived() {
+        incoming.classList.add("in");
+        count.textContent = "3 emails, 1 new";
+      }
+      function finalState() {
+        arrived();
+        out.classList.add("in");
+      }
+      function loop() {
+        timers.forEach(clearTimeout);
+        timers = [];
+        incoming.classList.remove("in");
+        count.textContent = "2 emails";
+        out.classList.remove("in");
+        later(function () { button.classList.add("hot"); }, 700);
+        later(function () { button.classList.remove("hot"); }, 1100);
+        later(arrived, 1800);
+        later(function () { out.classList.add("in"); }, 3200);
+        later(loop, 7500);
+      }
+      if (reduce) finalState();
+      else loop();
+
+      var copy = document.getElementById("copy-btn");
+      var command = document.getElementById("install-cmd");
+      copy.addEventListener("click", function () {
+        function done() {
+          copy.textContent = "Copied";
+          setTimeout(function () { copy.textContent = "Copy"; }, 1600);
+        }
+        function fallback() {
+          var range = document.createRange();
+          range.selectNodeContents(command);
+          var selection = window.getSelection();
+          selection.removeAllRanges();
+          selection.addRange(range);
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(command.textContent).then(done, fallback);
+        } else fallback();
+      });
+
+      var root = document.documentElement;
+      document.querySelector(".theme-toggle").addEventListener("click", function () {
+        var current = root.getAttribute("data-theme") ||
+          (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+        var next = current === "dark" ? "light" : "dark";
+        root.setAttribute("data-theme", next);
+        try {
+          localStorage.setItem("theme", next);
+        } catch (e) {}
+      });
+    })();
+    </script>
+  </body>
+</html>

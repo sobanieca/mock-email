@@ -1,0 +1,54 @@
+mock-email - a local SMTP server for testing the emails of an app. It keeps
+the last 100 messages it receives and shows them in a web page; it never
+sends one on.
+
+Usage:
+  mock-email [options]      Start the SMTP server and the web page
+  mock-email list           The newest emails: id, time, subject, from, to
+  mock-email show [<id>]    One email: fields, links and text (default latest)
+  mock-email delete <id>... Delete emails (<id> can be latest)
+  mock-email reset          Remove what mock-email keeps in ~/.mock-email (not
+                            the binary of the install script, in bin/)
+  mock-email skill          Print the instructions for AI agents
+  mock-email skill --init   Write them as a skill for Claude Code, Codex and
+                            Cursor (in the git repository, else in ~)
+  mock-email update         Update mock-email to the latest version (and the
+                            skills that skill --init wrote)
+
+Options:
+  -s, --smtp-port <port>    SMTP port (default 1025)
+  -p, --port <port>         Port of the web page and the API (default 8025)
+  -h, --help                Print this help
+  -v, --version             Print the version
+
+Options of list:
+  -n, --count <count>       How many, the newest first (default 15)
+  --to <address>            Only the emails to that address (any part of it)
+  --json                    As JSON: { emails, total }
+
+Options of show:
+  --html                    Its HTML body
+  --raw                     The message as it arrived
+  --json                    Every field as JSON, with the text and the links
+
+list, show and delete read ~/.mock-email/emails, so the server need not run.
+
+SMTP: any sender, any recipient and any login (AUTH PLAIN or LOGIN) are
+accepted; there is no TLS. Point the app at 127.0.0.1:1025.
+
+HTTP API (http://localhost:8025):
+  POST   /api/emails           Send an email as JSON: { from, to, cc, bcc,
+                               replyTo, subject, text, html, headers }, where
+                               an address is "a@b.io", { email, name } or a
+                               list of them; or a raw message as
+                               message/rfc822. For apps that cannot speak SMTP
+  GET    /api/emails           The emails, the newest first (?to=<address>)
+  GET    /api/emails/<id>      One email: fields, text, links, headers,
+                               attachments (<id> can be latest)
+  GET    /api/emails/<id>/raw  The email as it arrived
+  GET    /api/emails/<id>/html Its HTML body
+  DELETE /api/emails/<id>      Delete one email
+  DELETE /api/emails           Delete every email
+
+The emails are files in ~/.mock-email/emails, one <id>.eml each; a new one
+removes the oldest past 100. mock-email listens on 127.0.0.1 only.

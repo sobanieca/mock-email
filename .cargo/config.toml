@@ -1,0 +1,11 @@
+# Development tasks.
+[alias]
+xtask = "run --quiet --package xtask --"
+# Run mock-email from source: cargo mock-email <args>. The fast profile skips LTO for quick rebuilds.
+mock-email = "run --quiet --profile fast --package mock-email --"
+# Formatting, lints and tests: run before committing.
+verify = "xtask verify"
+# Build ui/ with imp into ui/dist, which build.rs embeds into the server.
+build-ui = "xtask build-ui"
+# Build the UI and start mock-email.
+dev = "xtask dev"

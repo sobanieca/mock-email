@@ -1,0 +1,13 @@
+# Changelog
+
+## 0.1.0
+
+- An SMTP server on `127.0.0.1:1025` (any login, no TLS) and `POST /api/emails` for apps that
+  cannot speak SMTP. The newest 100 emails stay in `~/.mock-email/emails`.
+- A web page on `http://localhost:8025`: the list beside the open email, Raw, Delete and Delete
+  all. Unopened emails are marked New; the browser keeps what was read, and Read all marks them all
+  read.
+- `mock-email list`, `show` and `delete` read the emails from the command line, with the web links
+  of an email, without the server.
+- `mock-email skill [--init]`: the instructions for AI agents, including how to connect an app.
+- `mock-email update`, the install script and the release binaries for Linux and macOS.

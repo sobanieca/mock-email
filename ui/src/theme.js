@@ -1,0 +1,22 @@
+export default {
+  name: 'mock-email-light',
+  label: 'Light',
+  base: 'imp-light',
+  tokens: {
+    'font-family': "'Inter', system-ui, sans-serif",
+    'color-primary': '#c2410c',
+    'color-on-primary': '#ffffff',
+    'color-secondary': '#5f5149',
+    'color-surface': '#ffffff',
+    'color-surface-sunken': '#fbf4ef',
+    'color-surface-hover': '#f6e8de',
+    'color-text': '#1f1612',
+    'color-heading': '#3b1a08',
+    'color-border': '#ecdccf',
+    'background-app': 'linear-gradient(160deg, #fffaf6 0%, #f9ece2 100%)',
+    'radius-item': '0.5rem',
+    'radius-container': '1rem',
+    'color-shadow': '#7c2d12',
+    loader: 'dots',
+  },
+}

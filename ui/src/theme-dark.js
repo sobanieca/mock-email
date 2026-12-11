@@ -1,0 +1,22 @@
+export default {
+  name: 'mock-email-dark',
+  label: 'Dark',
+  base: 'imp-dark',
+  tokens: {
+    'font-family': "'Inter', system-ui, sans-serif",
+    'color-primary': '#fb923c',
+    'color-on-primary': '#1c0a02',
+    'color-secondary': '#c9b6aa',
+    'color-surface': '#1f1814',
+    'color-surface-sunken': '#17110e',
+    'color-surface-hover': '#2c221c',
+    'color-text': '#f5ece6',
+    'color-heading': '#ffe3cf',
+    'color-border': '#3d2f27',
+    'background-app': 'linear-gradient(160deg, #1a1310 0%, #120d0b 100%)',
+    'radius-item': '0.5rem',
+    'radius-container': '1rem',
+    'color-shadow': '#000000',
+    loader: 'dots',
+  },
+}
