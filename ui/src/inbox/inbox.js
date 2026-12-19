@@ -1,7 +1,7 @@
 import { component, interval } from 'imp'
 import { div } from 'imp/html'
 import { useHttpClient } from 'imp/http'
-import { luCheckCheck, luInbox, luMail, luMailOpen, luTrash2 } from 'imp/icons'
+import { luCheckCheck, luInbox, luMail, luMailOpen, luTrash } from 'imp/icons'
 import { computed, initState } from 'imp/state'
 import { button, heading, icon, text } from 'imp/std'
 import { list } from 'imp/std/data'
@@ -119,7 +119,7 @@ export const inbox = component('mock-email-inbox', {
               disabled: computed([emails], (all) => all.length === 0),
               events: { click: deleteAll },
             },
-            icon(luTrash2),
+            icon(luTrash),
             'Delete all',
           ),
         ),

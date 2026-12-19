@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1
+
+- The web page is built with imp 0.1.18: the delete buttons draw Lucide's renamed trash icon.
+
 ## 0.1.0
 
 - An SMTP server on `127.0.0.1:1025` (any login, no TLS) and `POST /api/emails` for apps that

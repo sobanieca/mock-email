@@ -1,7 +1,7 @@
 import { component } from 'imp'
 import { div } from 'imp/html'
 import { useHttpClient } from 'imp/http'
-import { luFileCode, luMailX, luTrash2 } from 'imp/icons'
+import { luFileCode, luMailX, luTrash } from 'imp/icons'
 import { initState, useState } from 'imp/state'
 import { button, heading, icon } from 'imp/std'
 import { descriptionList, emptyState } from 'imp/std/display'
@@ -66,7 +66,7 @@ export const reader = component('mock-email-reader', {
         flex(
           { gap: 2 },
           button({ events: { click: () => rawOpen.set(true) } }, icon(luFileCode), 'Raw'),
-          button({ variant: 'danger', events: { click: remove } }, icon(luTrash2), 'Delete'),
+          button({ variant: 'danger', events: { click: remove } }, icon(luTrash), 'Delete'),
         ),
       ),
       descriptionList({ items: fields(email) }),
