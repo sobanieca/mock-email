@@ -1,6 +1,6 @@
 [package]
 name = "mock-email"
-version = "0.1.1"
+version = "0.1.2"
 edition = "2024"
 description = "A local SMTP server that keeps the emails of an app and shows them in a web page"
 license = "MIT"

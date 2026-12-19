@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.2
+
+- The web page is built with imp 0.1.20.
+
 ## 0.1.1
 
 - The web page is built with imp 0.1.18: the delete buttons draw Lucide's renamed trash icon.
