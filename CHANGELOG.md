@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.3
+
+- A binary for Android on arm64, so mock-email runs in Termux. The install script and `mock-email update` pick
+  it. The arm64 Linux binary did not start there (`Could not find a PHDR: broken executable?`).
+
 ## 0.1.2
 
 - The web page is built with imp 0.1.20.

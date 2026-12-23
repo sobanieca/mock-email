@@ -28,7 +28,7 @@ mock-email skill --init    # a skill for Claude Code, Codex and Cursor
 
 ## Installation
 
-`mock-email` is a single binary for Linux and macOS (x64 and arm64). No runtime is needed.
+`mock-email` is a single binary for Linux and macOS (x64 and arm64) and Android (arm64, in Termux). No runtime is needed.
 
 ### Option 1: Quick Install Script (Recommended)
 
@@ -62,7 +62,7 @@ sudo mv mock-email /usr/local/bin/
 ```
 
 Available binaries: `mock-email-linux-x64`, `mock-email-linux-arm64`, `mock-email-macos-x64`,
-`mock-email-macos-arm64`
+`mock-email-macos-arm64`, `mock-email-android-arm64`
 
 ### Update
 
