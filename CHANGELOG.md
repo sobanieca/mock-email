@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.4
+
+- Dependency updates. `mock-email update` downloads with TLS by `aws-lc-rs`, which has post-quantum key
+  exchange.
+
 ## 0.1.3
 
 - A binary for Android on arm64, so mock-email runs in Termux. The install script and `mock-email update` pick

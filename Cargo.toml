@@ -1,6 +1,6 @@
 [package]
 name = "mock-email"
-version = "0.1.3"
+version = "0.1.4"
 edition = "2024"
 description = "A local SMTP server that keeps the emails of an app and shows them in a web page"
 license = "MIT"
@@ -8,7 +8,7 @@ publish = false
 
 [dependencies]
 mail-parser = "1.0.4"
-ureq = { version = "3.5", default-features = false, features = ["rustls"] }
+ureq = { version = "3.6", default-features = false, features = ["rustls"] }
 
 [workspace]
 members = ["xtask"]
